@@ -1,164 +1,98 @@
 # Warsaw Salon Explorer
 
-Full-stack application for browsing and managing beauty and hair salon data in Warsaw.
+A full-stack beauty directory for exploring hair and beauty salons in Warsaw. Built with Java 21, Spring Boot, React and PostgreSQL.
 
-Built with **Java 21, Spring Boot, PostgreSQL, Spring Security, React and Vite**.
+![Warsaw Salon Explorer — home](screenshots/home.png)
 
 ## Preview
 
-### Listing
-<img width="1914" height="987" alt="Salon listing" src="https://github.com/user-attachments/assets/01745ca1-3106-4e9d-8f24-43e1ddf89933" />
+| Directory | Salon details |
+| --- | --- |
+| ![Directory](screenshots/directory.png) | ![Salon details](screenshots/details.png) |
 
-### Salon Details
-<img width="1908" height="946" alt="Salon details" src="https://github.com/user-attachments/assets/e277d654-c147-4496-85dd-26cc6edf53a8" />
+| Admin editing | Mobile layout |
+| --- | --- |
+| ![Admin editor](screenshots/admin.png) | ![Mobile](screenshots/mobile.png) |
 
-### Admin Edit Mode
-<img width="1130" height="644" alt="Admin edit mode" src="https://github.com/user-attachments/assets/e856ac86-cafd-49b1-ae14-1109304aeb07" />
+The screenshots are actual Chromium renders of the frontend using a 12-record subset of the repository's salon dataset and a mocked API. The full application loads the database through the Spring Boot API. The screenshot environment could not load external photos, so the hero uses its built-in monochrome fallback.
 
 ## Features
 
-- Browse 50+ Warsaw salon records
-- Filter salons by district
-- View address, contact details, services, price range, rating and review count
-- React detail views backed by REST endpoints
-- Protected create/update operations with Spring Security
-- PostgreSQL persistence with Spring Data JPA
-- JSON-based initial data loading
-- Frontend loading and error states
-- Service-layer unit tests
-- Environment-based database and admin configuration
+- Browse the 50-record Warsaw salon dataset, with search, district filtering, sorting and pagination-style loading.
+- View services, addresses, contact information, prices and ratings in a single-page interface.
+- Create or edit salon records via authenticated admin requests.
+- Responsive desktop and mobile layouts, loading and error states.
 
-## Tech Stack
+## Stack
 
-**Backend:** Java 21, Spring Boot, Spring Web, Spring Data JPA, Spring Security  
-**Database:** PostgreSQL  
-**Frontend:** React, Vite, JavaScript, CSS  
-**Testing:** JUnit, Mockito  
-**Build:** Maven
+Java 21 · Spring Boot · Spring Data JPA · Spring Security · PostgreSQL · React · Vite · CSS · JUnit · Mockito
 
-## Architecture
+## Run locally
 
-```text
-React / Vite
-     ↓ REST
-Controller
-     ↓
-Service
-     ↓
-Repository
-     ↓
-PostgreSQL
-```
-
-Backend source:
-
-```text
-src/main/java/com/mirocoder/salonexplorer/
-├── config/
-├── controller/
-├── model/
-├── repository/
-└── service/
-```
-
-## Run Locally
-
-### Requirements
-
-- Java 21
-- Maven
-- Node.js + npm
-- PostgreSQL
-
-Clone the repository:
+Requirements: Java 21, Maven, PostgreSQL, Node.js (compatible with the repository's Vite version) and npm.
 
 ```bash
 git clone https://github.com/MiroCoder/warsaw-salon-explorer.git
 cd warsaw-salon-explorer
 ```
 
-Create the database:
+Create a PostgreSQL database:
 
 ```sql
 CREATE DATABASE beauty_of_warsaw;
 ```
 
-Optional environment variables:
+Configure the database connection and admin account using the existing backend environment variables: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `ADMIN_USERNAME`, `ADMIN_PASSWORD`. Do not commit credentials.
 
-```text
-DB_URL
-DB_USERNAME
-DB_PASSWORD
-ADMIN_USERNAME
-ADMIN_PASSWORD
-JPA_SHOW_SQL
-```
-
-Development defaults are defined in `application.properties`; credentials can be overridden without changing source code.
-
-Run the backend:
+Start the backend:
 
 ```bash
 mvn spring-boot:run
 ```
 
-Backend:
-
-```text
-http://localhost:8080
-```
-
-Run the frontend in a second terminal:
+In another terminal:
 
 ```bash
 cd frontend
-npm install
+npm ci
 npm run dev
 ```
 
-Vite will print the local frontend URL.
+If the existing repository does not contain a package lock, use `npm install` instead of `npm ci`.
+
+Open http://localhost:5173. Vite proxies `/api` requests to the backend at http://localhost:8080.
+
+For a production build, run `npm run build` in `frontend`. Serve the static `dist` output over HTTPS with a same-origin `/api` reverse proxy to Spring Boot. Alternatively, set `VITE_API_BASE_URL` before building and configure backend CORS for that frontend origin. Basic authentication must only be used over HTTPS outside local development.
 
 ## API
 
-| Method | Endpoint | Access | Description |
-|---|---|---|---|
-| `GET` | `/api/salons` | Public | List salons; supports district filtering |
-| `GET` | `/api/salons/{id}` | Public | Get one salon |
-| `POST` | `/api/salons` | Admin | Create a salon |
-| `PUT` | `/api/salons/{id}` | Admin | Update a salon |
+| Method | Endpoint | Access |
+| --- | --- | --- |
+| GET | `/api/salons` | Public |
+| GET | `/api/salons?district=Mokotów` | Public |
+| GET | `/api/salons/{id}` | Public |
+| POST | `/api/salons` | Admin |
+| PUT | `/api/salons/{id}` | Admin |
 
-Example filter:
+The existing backend and model are unchanged. The frontend fetches all salon records and filters them locally. Select **Manage** to reveal editing controls. Admin credentials are supplied for each write request and are not persisted by the frontend.
 
-```http
-GET /api/salons?district=Mokotów
-```
-
-## Security
-
-Read operations are public. Create and update operations are protected with Spring Security Basic Auth.
-
-For local development, default demo credentials are available through configuration and can be replaced with `ADMIN_USERNAME` and `ADMIN_PASSWORD` environment variables.
-
-## Data
-
-Initial salon data is loaded from:
-
-```text
-src/main/resources/data/salons.json
-```
-
-The dataset was assembled from publicly visible salon information. Missing fields are kept explicitly missing rather than fabricated.
-
-## Tests
-
-Run backend tests with:
+## Verification
 
 ```bash
 mvn test
+cd frontend
+npm run build
+npm run lint
 ```
 
-The test suite includes service-layer behavior such as retrieval, filtering, updates and persistence interactions.
+Frontend smoke-tested in Chromium using the same JSX/CSS and an offline React runtime, with mocked GET/POST/PUT requests. Search, filtering, pagination, details, rejected credentials, create/update, empty states and mobile overflow were exercised. A full Vite/React 19 build and live Spring Boot/PostgreSQL integration test still need to be run in the repository's own environment.
+
+## Data and imagery
+
+Original seed data: `src/main/resources/data/salons.json`. Prices and ratings are dataset values, not live verified listings. Missing information is displayed as unavailable. No salon photos or booking functions are fabricated.
+
+Hero photograph: [2019 Warszawa widok z PKiN na zachód, 2.jpg](https://commons.wikimedia.org/wiki/File:2019_Warszawa_widok_z_PKiN_na_zach%C3%B3d,_2.jpg) by Cybularny, CC0 1.0, sourced from Wikimedia Commons. The UI uses a grayscale treatment and falls back to a CSS background if the external image is unavailable. The visual direction was inspired by Axera; no template code or imagery was copied.
 
 ## Author
 
-[Miroslav Nekhaev / MiroCoder](https://github.com/MiroCoder)
+[Miroslav Nekhaev — MiroCoder](https://github.com/MiroCoder)
