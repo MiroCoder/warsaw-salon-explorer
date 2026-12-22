@@ -1,0 +1,64 @@
+name: CI
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+jobs:
+  full-stack:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: beauty_of_warsaw
+          POSTGRES_USER: salon
+          POSTGRES_PASSWORD: ci-only-password
+        ports: [5432:5432]
+        options: >-
+          --health-cmd "pg_isready -U salon -d beauty_of_warsaw"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      DB_URL: jdbc:postgresql://localhost:5432/beauty_of_warsaw
+      DB_USERNAME: salon
+      DB_PASSWORD: ci-only-password
+      ADMIN_USERNAME: ci-admin
+      ADMIN_PASSWORD: ci-only-admin-password
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - run: mvn -B verify
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - run: npm ci
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run build
+        working-directory: frontend
+      - name: Smoke test live backend and frontend proxy
+        run: |
+          java -jar "$(find target -maxdepth 1 -name '*.jar' | head -n 1)" > backend.log 2>&1 &
+          backend_pid=$!
+          trap 'kill "$backend_pid" ${frontend_pid:-} 2>/dev/null || true' EXIT
+          for i in {1..60}; do
+            if curl -fsS http://localhost:8080/api/salons -o salons.json; then break; fi
+            sleep 2
+          done
+          test -s salons.json || { cat backend.log; exit 1; }
+          python -c "import json; data=json.load(open('salons.json')); assert isinstance(data,list) and data"
+          (cd frontend && npm run dev -- --host 127.0.0.1) > frontend.log 2>&1 &
+          frontend_pid=$!
+          for i in {1..30}; do
+            if curl -fsS http://127.0.0.1:5173/api/salons -o proxy.json; then break; fi
+            sleep 2
+          done
+          test -s proxy.json || { cat frontend.log; exit 1; }
+          python -c "import json; assert json.load(open('proxy.json')) == json.load(open('salons.json'))"
