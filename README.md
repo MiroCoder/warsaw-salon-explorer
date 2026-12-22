@@ -1,5 +1,7 @@
 # Warsaw Salon Explorer
 
+[![CI](https://github.com/MiroCoder/warsaw-salon-explorer/actions/workflows/ci.yml/badge.svg)](https://github.com/MiroCoder/warsaw-salon-explorer/actions/workflows/ci.yml)
+
 A full-stack beauty directory for exploring hair and beauty salons in Warsaw. Built with Java 21, Spring Boot, React and PostgreSQL.
 
 ![Warsaw Salon Explorer — home](screenshots/home.png)
@@ -58,8 +60,6 @@ npm ci
 npm run dev
 ```
 
-If the existing repository does not contain a package lock, use `npm install` instead of `npm ci`.
-
 Open http://localhost:5173. Vite proxies `/api` requests to the backend at http://localhost:8080.
 
 For a production build, run `npm run build` in `frontend`. Serve the static `dist` output over HTTPS with a same-origin `/api` reverse proxy to Spring Boot. Alternatively, set `VITE_API_BASE_URL` before building and configure backend CORS for that frontend origin. Basic authentication must only be used over HTTPS outside local development.
@@ -85,7 +85,7 @@ npm run build
 npm run lint
 ```
 
-Frontend smoke-tested in Chromium using the same JSX/CSS and an offline React runtime, with mocked GET/POST/PUT requests. Search, filtering, pagination, details, rejected credentials, create/update, empty states and mobile overflow were exercised. A full Vite/React 19 build and live Spring Boot/PostgreSQL integration test still need to be run in the repository's own environment.
+Frontend smoke-tested in Chromium using the same JSX/CSS and an offline React runtime, with mocked GET/POST/PUT requests. Search, filtering, pagination, details, rejected credentials, create/update, empty states and mobile overflow were exercised. GitHub Actions verifies the Maven build and service tests, the Vite production build and lint, and a live Spring Boot/PostgreSQL API request through the Vite development proxy. The browser interaction checks above used mock API responses, not the live database.
 
 ## Data and imagery
 
